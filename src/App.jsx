@@ -109,30 +109,52 @@ import MainLayout from "./layouts/MainLayout";
 import HomePage from "./Pages/HomePage";
 import JobsPage from "./Pages/JobsPage";
 import NotFoundPage from "./Pages/NotFoundPage";
-import JobPage from "./Pages/JobPage";
+import JobPage, { jobLoader } from "./Pages/JobPage";
 import AddJobPage from "./Pages/AddJobPage";
 import EditJobPage from "./Pages/EditJobPage";
 import jobsData from "./jobs.json";
+import { getStoredJobs, saveStoredJobs } from "../src/utils/JobStorage"
 
 const App = () => {
   // Store jobs in state so changes update the UI immediately
   const [jobs, setJobs] = useState(jobsData.jobs);
 
-  // Add new Job
-  const addJob = (newJob) => {
-    const jobWithId = { ...newJob, id: crypto.randomUUID() };
-    setJobs([...jobs, jobWithId]);
-  };
+  // // Add new Job
+  // const addJob = (newJob) => {
+  //   const jobWithId = { ...newJob, id: crypto.randomUUID() };
+  //   setJobs([...jobs, jobWithId]);
+  // };
+  // Add Job (replaces POST)
+const addJob = (newJob) => {
+  const jobs = getStoredJobs();
+  // Generate a unique ID since json-server isn't doing it anymore
+  const jobWithId = { ...newJob, id: crypto.randomUUID() };
+  saveStoredJobs([...jobs, jobWithId]);
+};
 
   // Delete Job
-  const deleteJob = (id) => {
-    setJobs(jobs.filter((job) => job.id !== id));
-  };
+  // const deleteJob = (id) => {
+  //   setJobs(jobs.filter((job) => job.id !== id));
+  // };
+  // Delete Job (replaces DELETE)
+const deleteJob = (id) => {
+  const jobs = getStoredJobs();
+  const updatedJobs = jobs.filter((job) => job.id !== id);
+  saveStoredJobs(updatedJobs);
+};
 
-  // Update Job
-  const updateJob = (updatedJob) => {
-    setJobs(jobs.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
-  };
+  // // Update Job
+  // const updateJob = (updatedJob) => {
+  //   setJobs(jobs.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
+  // };
+  // Update Job (replaces PUT)
+const updateJob = (updatedJob) => {
+  const jobs = getStoredJobs();
+  const updatedJobs = jobs.map((job) =>
+    job.id === updatedJob.id ? updatedJob : job
+  );
+  saveStoredJobs(updatedJobs);
+};
 
   const router = createBrowserRouter(
     createRoutesFromElements(
@@ -142,11 +164,13 @@ const App = () => {
         <Route path="/add-job" element={<AddJobPage addJobSubmit={addJob} />} />
         <Route
           path="/edit-job/:id"
-          element={<EditJobPage jobs={jobs} updateJobSubmit={updateJob} />}
+          element={<EditJobPage updateJobSubmit={updateJob} />}
+          loader={jobLoader}
         />
         <Route
           path="/jobs/:id"
-          element={<JobPage jobs={jobs} deleteJob={deleteJob} />}
+          element={<JobPage deleteJob={deleteJob} />}
+          loader={jobLoader}
         />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
